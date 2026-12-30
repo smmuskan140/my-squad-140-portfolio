@@ -4,6 +4,38 @@ const path = require("node:path");
 
 const PROVIDERS = new Set(["google", "github"]);
 
+function recordLoginInArray(users, user) {
+  if (
+    !user
+    || typeof user.id !== "string"
+    || !user.id
+    || !PROVIDERS.has(user.provider)
+    || typeof user.name !== "string"
+    || !user.name.trim()
+    || typeof user.email !== "string"
+    || !user.email.trim()
+  ) {
+    throw new Error("OAuth provider returned invalid account data.");
+  }
+
+  const validUsers = validateUsers(users);
+  const existingIndex = validUsers.findIndex((entry) => entry.id === user.id);
+  const existing = existingIndex === -1 ? null : validUsers[existingIndex];
+  const timestamp = new Date().toISOString();
+  const record = {
+    id: user.id,
+    provider: user.provider,
+    name: user.name,
+    email: user.email,
+    createdAt: existing ? existing.createdAt : timestamp,
+    lastLoginAt: timestamp
+  };
+  const updatedUsers = [...validUsers];
+  if (existingIndex === -1) updatedUsers.push(record);
+  else updatedUsers[existingIndex] = record;
+  return { users: updatedUsers, record };
+}
+
 function validateUsers(users) {
   if (!Array.isArray(users)) {
     throw new Error("data/users.json must contain a JSON array.");
@@ -77,35 +109,9 @@ function createUserStore(usersFile) {
   }
 
   function recordLogin(user) {
-    if (
-      !user
-      || typeof user.id !== "string"
-      || !user.id
-      || !PROVIDERS.has(user.provider)
-      || typeof user.name !== "string"
-      || !user.name.trim()
-      || typeof user.email !== "string"
-      || !user.email.trim()
-    ) {
-      return Promise.reject(new Error("OAuth provider returned invalid account data."));
-    }
-
     const result = queue.then(async () => {
       const users = await readUsers();
-      const existingIndex = users.findIndex((entry) => entry.id === user.id);
-      const existing = existingIndex === -1 ? null : users[existingIndex];
-      const timestamp = new Date().toISOString();
-      const record = {
-        id: user.id,
-        provider: user.provider,
-        name: user.name,
-        email: user.email,
-        createdAt: existing ? existing.createdAt : timestamp,
-        lastLoginAt: timestamp
-      };
-      const updatedUsers = [...users];
-      if (existingIndex === -1) updatedUsers.push(record);
-      else updatedUsers[existingIndex] = record;
+      const { users: updatedUsers, record } = recordLoginInArray(users, user);
       await writeUsers(updatedUsers);
       return record;
     });
@@ -116,4 +122,4 @@ function createUserStore(usersFile) {
   return { initialize, recordLogin };
 }
 
-module.exports = { createUserStore };
+module.exports = { createUserStore, recordLoginInArray };

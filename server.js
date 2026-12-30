@@ -4,6 +4,7 @@ const http = require("node:http");
 const crypto = require("node:crypto");
 const fs = require("node:fs/promises");
 const path = require("node:path");
+const { createDatabaseStore } = require("./database-store");
 const { createUserStore } = require("./user-store");
 
 const ROOT = __dirname;
@@ -13,18 +14,26 @@ const DATA_DIRECTORY = process.env.DATA_DIRECTORY
 const DATA_FILE = path.join(DATA_DIRECTORY, "students.json");
 const OWNERS_FILE = path.join(DATA_DIRECTORY, "profile-owners.json");
 const USERS_FILE = path.join(DATA_DIRECTORY, "users.json");
-const userStore = createUserStore(USERS_FILE);
 const MAX_BODY_BYTES = 3 * 1024 * 1024;
 const MAX_PHOTO_CHARS = 2 * 1024 * 1024;
 const PORT = Number(process.env.PORT || 3000);
-const HOST = process.env.HOST || (process.env.NODE_ENV === "production" ? "0.0.0.0" : "127.0.0.1");
+const IS_PRODUCTION = process.env.NODE_ENV === "production"
+  || process.env.VERCEL_ENV === "production";
+const HOST = process.env.HOST || (IS_PRODUCTION ? "0.0.0.0" : "127.0.0.1");
+const VERCEL_HOST = process.env.VERCEL_PROJECT_PRODUCTION_URL || process.env.VERCEL_URL;
 const BASE_URL = new URL(
-  process.env.BASE_URL || process.env.RENDER_EXTERNAL_URL || `http://127.0.0.1:${PORT}`
+  process.env.BASE_URL
+    || process.env.RENDER_EXTERNAL_URL
+    || (VERCEL_HOST ? `https://${VERCEL_HOST}` : `http://127.0.0.1:${PORT}`)
 );
 const SESSION_COOKIE = "squad140_session";
 const SESSION_LIFETIME = 60 * 60 * 24 * 7;
 const COOKIE_SECURE = BASE_URL.protocol === "https:";
 const SESSION_SECRET = process.env.SESSION_SECRET || crypto.randomBytes(32).toString("base64url");
+const databaseStore = process.env.DATABASE_URL
+  ? createDatabaseStore(process.env.DATABASE_URL, loadInitialState)
+  : null;
+const userStore = databaseStore || createUserStore(USERS_FILE);
 const PROVIDERS = {
   google: {
     clientId: process.env.GOOGLE_CLIENT_ID,
@@ -51,6 +60,7 @@ class HttpError extends Error {
 }
 
 let storeQueue = Promise.resolve();
+let storeInitialization;
 let arcticPromise;
 
 function sendJson(response, status, value) {
@@ -169,6 +179,42 @@ function decodeSession(request) {
 }
 
 function readJsonBody(request) {
+  let parsedBody;
+  try {
+    parsedBody = request.body;
+  } catch {
+    throw new HttpError(400, "Request body must be valid JSON.");
+  }
+  if (parsedBody !== undefined) {
+    if (parsedBody === null) {
+      throw new HttpError(400, "A JSON request body is required.");
+    }
+    if (Buffer.isBuffer(parsedBody)) {
+      if (parsedBody.length > MAX_BODY_BYTES) {
+        throw new HttpError(413, "Request body is too large.");
+      }
+      try {
+        return Promise.resolve(JSON.parse(parsedBody.toString("utf8")));
+      } catch {
+        throw new HttpError(400, "Request body must be valid JSON.");
+      }
+    }
+    if (typeof parsedBody === "string") {
+      if (Buffer.byteLength(parsedBody) > MAX_BODY_BYTES) {
+        throw new HttpError(413, "Request body is too large.");
+      }
+      try {
+        return Promise.resolve(JSON.parse(parsedBody));
+      } catch {
+        throw new HttpError(400, "Request body must be valid JSON.");
+      }
+    }
+    if (Buffer.byteLength(JSON.stringify(parsedBody)) > MAX_BODY_BYTES) {
+      throw new HttpError(413, "Request body is too large.");
+    }
+    return Promise.resolve(parsedBody);
+  }
+
   return new Promise((resolve, reject) => {
     const chunks = [];
     let size = 0;
@@ -267,9 +313,7 @@ function validateStudent(value) {
   return student;
 }
 
-async function readStudents() {
-  const contents = await fs.readFile(DATA_FILE, "utf8");
-  const students = JSON.parse(contents);
+function validateStudents(students) {
   if (!Array.isArray(students)) {
     throw new Error("data/students.json must contain a JSON array.");
   }
@@ -284,16 +328,12 @@ async function readStudents() {
   });
 }
 
-async function readOwners() {
-  let contents;
-  try {
-    contents = await fs.readFile(OWNERS_FILE, "utf8");
-  } catch (error) {
-    if (error.code === "ENOENT") return {};
-    throw error;
-  }
+async function readStudentsFile(file = DATA_FILE) {
+  const contents = await fs.readFile(file, "utf8");
+  return validateStudents(JSON.parse(contents));
+}
 
-  const owners = JSON.parse(contents);
+function validateOwners(owners) {
   if (!owners || typeof owners !== "object" || Array.isArray(owners)) {
     throw new Error("data/profile-owners.json must contain a JSON object.");
   }
@@ -308,6 +348,41 @@ async function readOwners() {
     }
   }
   return owners;
+}
+
+async function readOwnersFile(file = OWNERS_FILE) {
+  let contents;
+  try {
+    contents = await fs.readFile(file, "utf8");
+  } catch (error) {
+    if (error.code === "ENOENT") return {};
+    throw error;
+  }
+
+  return validateOwners(JSON.parse(contents));
+}
+
+async function loadInitialState() {
+  const [students, owners] = await Promise.all([
+    readStudentsFile(path.join(ROOT, "data", "students.json")),
+    readOwnersFile(path.join(ROOT, "data", "profile-owners.json"))
+  ]);
+  return { students, owners, users: [] };
+}
+
+async function readProfileState() {
+  if (databaseStore) {
+    const state = await databaseStore.read();
+    return {
+      students: validateStudents(state.students),
+      owners: validateOwners(state.owners)
+    };
+  }
+  const [students, owners] = await Promise.all([
+    readStudentsFile(),
+    readOwnersFile()
+  ]);
+  return { students, owners };
 }
 
 async function writeJsonAtomic(file, value) {
@@ -328,6 +403,32 @@ function withStoreLock(operation) {
   const result = storeQueue.then(operation);
   storeQueue = result.then(() => undefined, () => undefined);
   return result;
+}
+
+async function updateProfileState(changeState) {
+  if (databaseStore) {
+    return databaseStore.update((payload) => {
+      const current = {
+        ...payload,
+        students: validateStudents(payload.students),
+        owners: validateOwners(payload.owners)
+      };
+      return changeState(current);
+    });
+  }
+
+  return withStoreLock(async () => {
+    const current = await readProfileState();
+    const change = await changeState({ ...current, users: [] });
+    await writeJsonAtomic(DATA_FILE, change.state.students);
+    try {
+      await writeJsonAtomic(OWNERS_FILE, change.state.owners);
+    } catch (error) {
+      await writeJsonAtomic(DATA_FILE, current.students);
+      throw error;
+    }
+    return change.result;
+  });
 }
 
 function canEditStudent(studentId, owners, user) {
@@ -565,8 +666,7 @@ async function handleApi(request, response, pathname) {
   }
 
   if (pathname === "/api/students" && request.method === "GET") {
-    await storeQueue;
-    const [students, owners] = await Promise.all([readStudents(), readOwners()]);
+    const { students, owners } = await readProfileState();
     const user = decodeSession(request);
     sendJson(response, 200, students.map((student) => publicStudent(student, owners, user)));
     return;
@@ -576,9 +676,8 @@ async function handleApi(request, response, pathname) {
     requireSameOrigin(request);
     const user = requireUser(request);
     const student = validateStudent(await readJsonBody(request));
-    const savedStudent = await withStoreLock(async () => {
-      const students = await readStudents();
-      const owners = await readOwners();
+    const savedStudent = await updateProfileState((state) => {
+      const { students, owners } = state;
       const alreadyHasProfile = Object.values(owners).some((owner) => (
         owner.userId === user.id
         || (owner.email && owner.email.toLowerCase() === user.email.toLowerCase())
@@ -588,20 +687,18 @@ async function handleApi(request, response, pathname) {
       }
 
       const record = { id: crypto.randomUUID(), ...student };
-      await writeJsonAtomic(DATA_FILE, [...students, record]);
-      try {
-        await writeJsonAtomic(OWNERS_FILE, {
-          ...owners,
-          [record.id]: { userId: user.id, email: user.email }
-        });
-      } catch (error) {
-        await writeJsonAtomic(DATA_FILE, students);
-        throw error;
-      }
-      return publicStudent(record, {
+      const nextOwners = {
         ...owners,
         [record.id]: { userId: user.id, email: user.email }
-      }, user);
+      };
+      return {
+        state: {
+          ...state,
+          students: [...students, record],
+          owners: nextOwners
+        },
+        result: publicStudent(record, nextOwners, user)
+      };
     });
     sendJson(response, 201, { student: savedStudent });
     return;
@@ -621,9 +718,8 @@ async function handleApi(request, response, pathname) {
     const student = request.method === "PUT"
       ? validateStudent(await readJsonBody(request))
       : null;
-    const result = await withStoreLock(async () => {
-      const students = await readStudents();
-      const owners = await readOwners();
+    const result = await updateProfileState((state) => {
+      const { students, owners } = state;
       const index = students.findIndex((entry) => entry.id === id);
       if (index === -1) throw new HttpError(404, "Student was not found.");
       if (!canEditStudent(id, owners, user)) {
@@ -632,24 +728,26 @@ async function handleApi(request, response, pathname) {
 
       if (request.method === "PUT") {
         const record = { id, ...student };
-        students[index] = record;
-        await writeJsonAtomic(DATA_FILE, students);
+        const nextStudents = [...students];
+        nextStudents[index] = record;
         const owner = owners[id];
-        if (!owner.userId) {
-          await writeJsonAtomic(OWNERS_FILE, {
-            ...owners,
-            [id]: { ...owner, userId: user.id }
-          });
-        }
-        return { student: publicStudent(record, owners, user) };
+        const nextOwners = owner.userId
+          ? owners
+          : { ...owners, [id]: { ...owner, userId: user.id } };
+        return {
+          state: { ...state, students: nextStudents, owners: nextOwners },
+          result: { student: publicStudent(record, nextOwners, user) }
+        };
       }
 
-      const [deleted] = students.splice(index, 1);
-      await writeJsonAtomic(DATA_FILE, students);
+      const deleted = students[index];
+      const nextStudents = students.filter((entry) => entry.id !== id);
       const remainingOwners = { ...owners };
       delete remainingOwners[id];
-      await writeJsonAtomic(OWNERS_FILE, remainingOwners);
-      return { student: publicStudent(deleted, owners, user) };
+      return {
+        state: { ...state, students: nextStudents, owners: remainingOwners },
+        result: { student: publicStudent(deleted, owners, user) }
+      };
     });
     sendJson(response, 200, result);
     return;
@@ -679,9 +777,19 @@ async function serveStatic(pathname, request, response) {
   return true;
 }
 
-const server = http.createServer(async (request, response) => {
+async function handleRequest(request, response) {
   try {
-    const url = new URL(request.url, BASE_URL);
+    await ensureStore();
+    let url = new URL(request.url, BASE_URL);
+    const rewrittenRoute = url.searchParams.get("__route");
+    if (rewrittenRoute) {
+      const originalUrl = new URL(rewrittenRoute, BASE_URL);
+      for (const [key, value] of url.searchParams) {
+        if (key !== "__route") originalUrl.searchParams.append(key, value);
+      }
+      url = originalUrl;
+    }
+
     if (url.pathname.startsWith("/api/")) {
       await handleApi(request, response, url.pathname);
       return;
@@ -723,18 +831,36 @@ const server = http.createServer(async (request, response) => {
     console.error(error);
     sendJson(response, 500, { error: "The server could not complete that request." });
   }
-});
+}
 
-async function ensureStore() {
+const server = http.createServer(handleRequest);
+
+async function initializeStore() {
+  if (process.env.VERCEL && !databaseStore) {
+    throw new HttpError(503, "Configure DATABASE_URL to connect the Vercel deployment to Neon.");
+  }
+  if (IS_PRODUCTION) {
+    if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
+      throw new HttpError(503, "Set SESSION_SECRET to at least 32 characters in production.");
+    }
+    if (BASE_URL.protocol !== "https:") {
+      throw new HttpError(503, "Set the production base URL to the public HTTPS address.");
+    }
+  }
+  if (databaseStore) {
+    await databaseStore.initialize();
+    return;
+  }
+
   await fs.mkdir(DATA_DIRECTORY, { recursive: true });
   try {
-    await readStudents();
+    await readStudentsFile();
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
     await fs.writeFile(DATA_FILE, "[]\n", { encoding: "utf8", flag: "wx" });
   }
   try {
-    await readOwners();
+    await readOwnersFile();
   } catch (error) {
     if (error.code !== "ENOENT") throw error;
     await fs.writeFile(OWNERS_FILE, "{}\n", { encoding: "utf8", flag: "wx" });
@@ -742,17 +868,19 @@ async function ensureStore() {
   await userStore.initialize();
 }
 
+async function ensureStore() {
+  if (!storeInitialization) storeInitialization = initializeStore();
+  try {
+    await storeInitialization;
+  } catch (error) {
+    storeInitialization = null;
+    throw error;
+  }
+}
+
 async function start() {
   if (!Number.isInteger(PORT) || PORT < 1 || PORT > 65535) {
     throw new Error("PORT must be a whole number between 1 and 65535.");
-  }
-  if (process.env.NODE_ENV === "production") {
-    if (!process.env.SESSION_SECRET || process.env.SESSION_SECRET.length < 32) {
-      throw new Error("Set SESSION_SECRET to at least 32 characters in production.");
-    }
-    if (BASE_URL.protocol !== "https:") {
-      throw new Error("Set BASE_URL to the public HTTPS address in production.");
-    }
   }
   await ensureStore();
   await new Promise((resolve, reject) => {
@@ -763,14 +891,22 @@ async function start() {
     });
   });
   console.log(`Squad 140 is running at ${BASE_URL.origin}`);
-  console.log(`Student profiles are saved in ${path.relative(ROOT, DATA_FILE)}.`);
-  console.log(`Signed-in accounts are saved in ${path.relative(ROOT, USERS_FILE)}.`);
+  if (databaseStore) {
+    console.log("Profiles, ownership mappings, and accounts are saved in Neon Postgres.");
+  } else {
+    console.log(`Student profiles are saved in ${path.relative(ROOT, DATA_FILE)}.`);
+    console.log(`Signed-in accounts are saved in ${path.relative(ROOT, USERS_FILE)}.`);
+  }
   if (!providerIsConfigured("google") && !providerIsConfigured("github")) {
     console.log("OAuth is not configured yet; add provider credentials to .env before signing in.");
   }
 }
 
-start().catch((error) => {
-  console.error("Could not start the Squad 140 server:", error);
-  process.exitCode = 1;
-});
+if (require.main === module) {
+  start().catch((error) => {
+    console.error("Could not start the Squad 140 server:", error);
+    process.exitCode = 1;
+  });
+}
+
+module.exports = { handleRequest, start };

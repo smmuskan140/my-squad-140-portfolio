@@ -47,16 +47,25 @@ Profiles created before sign-in was added need an owner mapping. After getting e
 
 The matching student can then sign in and claim the profile. `profile-owners.json` is ignored by Git because it contains private email addresses.
 
-## Public hosting recommendation
+## Deploy on Vercel
 
-Render is a straightforward option for this Node server. The included `render.yaml` configures a single paid web service and its persistent disk at `/var/data`. Create a Render Blueprint from this repository and add the four Google/GitHub credentials when prompted. Render supplies the public service URL; the server uses it automatically unless `BASE_URL` is explicitly set.
+The Vercel deployment serves the static page and routes API and OAuth requests to a Node.js function. Persistent profile, ownership, and account data is stored in Neon Postgres.
 
-After the first deploy reveals the service URL, add these exact callback URLs to both OAuth apps and redeploy if needed:
+1. Import this repository into Vercel and connect a Neon Postgres database.
+2. Set `DATABASE_URL` to the Neon connection string and set `SESSION_SECRET` to a random value of at least 32 characters. Keep both in Vercel's environment settings, not in Git.
+3. Add `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET`, and/or `GITHUB_CLIENT_ID` and `GITHUB_CLIENT_SECRET` for the providers you want to enable.
+4. Deploy. Vercel supplies the public production URL automatically. Add these callback URLs to the matching OAuth applications, replacing the host with that URL:
+   - `https://your-service-domain/auth/google/callback`
+   - `https://your-service-domain/auth/github/callback`
+5. Redeploy after changing environment variables or OAuth settings, then open the Vercel URL.
 
-- `https://your-service-domain/auth/google/callback`
-- `https://your-service-domain/auth/github/callback`
+The first API request creates the database table and seeds it from the committed `data/students.json`. Private `data/profile-owners.json` and `data/users.json` files are ignored by Git and are not migrated; do not commit them. Existing profile ownership mappings need a separate secure migration if they must be preserved.
 
-Keep the service to one instance while using the JSON data files. The deployed page remains publicly viewable even if OAuth credentials have not been entered, but editing requires at least one configured sign-in provider.
+## Render alternative
+
+The included `render.yaml` configures a Node.js web service with a persistent disk at `/var/data`. Create a Render Blueprint from this repository and add the OAuth credentials when prompted. Review Render's plan and disk costs before applying it. Render supplies the public service URL; the server uses it automatically unless `BASE_URL` is explicitly set.
+
+Keep the Render service to one instance while using the JSON data files. Add the same OAuth callback paths shown above to the provider applications, using the Render service URL as the host.
 
 ## Image credit
 
