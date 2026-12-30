@@ -1,54 +1,294 @@
-<!DOCTYPE html>
+<!doctype html>
 <html lang="en">
 <head>
-  <meta charset="UTF-8">
-  <title>Kalvium Squad UI</title>
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-
-  <!-- CSS cvlbvbnkfgbkfjhfdkjhgjhflkgjfklhrtiuryetyreuityweoiutpkkl-->
-  <link rel="stylesheet" href="squad.css ">
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f6f3ed">
+  <meta name="description" content="Meet Squad 140: the people, projects, and little moments that make a class.">
+  <title>Squad 140 — The class yearbook</title>
+  <link rel="stylesheet" href="squad.css">
+  <script src="squad.js" defer></script>
 </head>
-
 <body>
+  <div class="seasonal-effects" id="seasonal-effects" aria-hidden="true"></div>
+  <a class="skip-link" href="#main">Skip to content</a>
 
-<!--hey-->
-  <div class="navbar">
-    <div class="logo">kjb</div>
-
-    <div class="nav-links">
-      <a href="#">Home</a>
-      <a href="#">Mentors</a>
-      <a href="#">Kalvians</a>
-      <a href="#">Events</a>
-      <a href="#">Contact</a>
+  <header class="site-header">
+    <a class="wordmark" href="#home" aria-label="Squad 140 home">
+      <span class="wordmark-mark">140</span>
+      <span class="wordmark-name">SQUAD<br>YEARBOOK</span>
+    </a>
+    <nav class="site-nav" aria-label="Main navigation">
+      <a href="#people">The people</a>
+      <a href="#projects">The work</a>
+      <a href="#calendar">Calendar</a>
+      <a href="#about">Our story</a>
+    </nav>
+    <div class="header-actions">
+      <button class="theme-toggle" id="theme-toggle" type="button" aria-label="Switch to dark mode" aria-pressed="false">◐</button>
+      <button class="decorations-toggle" id="decorations-toggle" type="button" aria-label="Turn off seasonal decorations" aria-pressed="true" title="Turn off seasonal decorations">✦</button>
+      <div class="auth-widget">
+        <div id="auth-guest">
+          <button class="button button-small button-outline auth-toggle" id="sign-in-toggle" type="button" aria-expanded="false" aria-controls="auth-dropdown">Sign in</button>
+          <div class="auth-dropdown" id="auth-dropdown" hidden>
+            <p class="eyebrow">YOUR ACCOUNT</p>
+            <a class="auth-provider-link" id="google-sign-in" href="/auth/google" hidden>Continue with Google <span aria-hidden="true">↗</span></a>
+            <a class="auth-provider-link" id="github-sign-in" href="/auth/github" hidden>Continue with GitHub <span aria-hidden="true">↗</span></a>
+            <p class="auth-setup-note" id="auth-setup-note" hidden>Sign-in is unavailable until Google or GitHub OAuth credentials are configured on the server.</p>
+          </div>
+        </div>
+        <div class="auth-user" id="auth-user" hidden>
+          <span class="auth-user-name" id="auth-user-name"></span>
+          <button class="auth-sign-out" id="sign-out-button" type="button">Sign out</button>
+        </div>
+      </div>
+      <button class="button button-small button-dark add-classmate-button" type="button" data-open-form aria-label="Add a classmate">
+        <span>Add a classmate</span><span aria-hidden="true">↗</span>
+      </button>
     </div>
+  </header>
 
-    <div class="right-icons">
-      <input type="text" class="search" placeholder="Inquire...">
-      <div class="toggle"></div>
+  <main id="main">
+    <section class="hero section-wrap" id="home" aria-labelledby="hero-title">
+      <div class="hero-copy">
+        <p class="eyebrow"><span class="live-dot"></span> A living yearbook · Kalvium <span class="season-label" id="season-label"></span></p>
+        <h1 id="hero-title">Good people.<br><span>Good work.</span></h1>
+        <p class="hero-description">One squad, a hundred different directions. Meet the people behind the projects, and the stories we’re making along the way.</p>
+        <div class="hero-actions">
+          <a class="button button-red" href="#people">Meet the squad <span aria-hidden="true">↓</span></a>
+          <a class="text-link" href="#about">A little about us <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="hero-rule" aria-hidden="true"></div>
+        <p class="hero-footnote"><span>01 / 04</span> PEOPLE &nbsp;·&nbsp; PROJECTS &nbsp;·&nbsp; THE IN-BETWEEN</p>
+      </div>
+
+      <div class="hero-art" aria-label="Squad 140, made of many different ideas">
+        <div class="art-topline"><span>EST. TOGETHER</span><span>001 — ∞</span></div>
+        <div class="art-stamp" aria-hidden="true"><span>THE</span><strong>140</strong><span>COLLECTIVE</span></div>
+        <span class="art-spark art-spark-one" aria-hidden="true">✳</span>
+        <span class="art-spark art-spark-two" aria-hidden="true">✳</span>
+        <span class="art-caption">Different minds.<br>One very good squad.</span>
+        <span class="art-index">FIG. 01</span>
+      </div>
+      <div class="hero-index" aria-hidden="true">S140—26</div>
+    </section>
+
+    <section class="intro-strip" aria-label="About this yearbook">
+      <div class="section-wrap intro-inner">
+        <p class="eyebrow">A note from the squad</p>
+        <p class="intro-copy">A class is more than a roll call. <span>It’s late-night ideas, things built together, and people you’ll root for long after the last deadline.</span></p>
+        <span class="intro-aside" aria-hidden="true">✳ &nbsp; 140</span>
+      </div>
+    </section>
+
+    <section class="people-section section-wrap section-space" id="people" aria-labelledby="people-title">
+      <div class="section-heading">
+        <div>
+          <p class="eyebrow">01 — The people</p>
+          <h2 id="people-title">All of us, <em>in one place.</em></h2>
+        </div>
+        <button class="button button-outline" type="button" data-open-form>+ Add your page</button>
+      </div>
+      <div class="directory-bar">
+        <p class="directory-count"><span id="member-count">0</span> <span id="member-label">classmates</span> <span class="count-divider">/</span> one squad</p>
+        <label class="search-wrap">
+          <span class="sr-only">Search classmates and projects</span>
+          <span class="search-icon" aria-hidden="true">⌕</span>
+          <input id="member-search" type="search" placeholder="Find a person or project…" autocomplete="off">
+          <kbd aria-hidden="true">/</kbd>
+        </label>
+      </div>
+      <p class="notice" id="app-notice" role="status" aria-live="polite" hidden></p>
+      <div class="member-grid" id="member-grid"></div>
+      <div class="empty-state" id="empty-state">
+        <span class="empty-mark" aria-hidden="true">140<span>+</span></span>
+        <div>
+          <p class="eyebrow">The first page is yours</p>
+          <h3>Every great class has a first.</h3>
+          <p>Add a portrait, a project you’re proud of, and a link so we can follow along.</p>
+          <button class="button button-red" type="button" data-open-form>Make the first page <span aria-hidden="true">↗</span></button>
+        </div>
+      </div>
+      <p class="no-results" id="no-results" hidden>No classmates or projects match that search. Try another name.</p>
+    </section>
+
+    <section class="projects-section" id="projects" aria-labelledby="projects-title">
+      <div class="section-wrap section-space">
+        <div class="section-heading projects-heading">
+          <div>
+            <p class="eyebrow">02 — The work</p>
+            <h2 id="projects-title">Ideas out in <em>the world.</em></h2>
+          </div>
+          <p class="heading-note">A growing shelf of things we’ve made, broken, fixed, and shipped.</p>
+        </div>
+        <div class="project-grid" id="project-grid"></div>
+        <div class="projects-empty" id="projects-empty">
+          <span class="projects-empty-index">S140 / WORKS</span>
+          <p>One day, this wall will be full of ideas. <button class="inline-button" type="button" data-open-form>Add a project to get it started ↗</button></p>
+          <span class="projects-empty-mark" aria-hidden="true">✳</span>
+        </div>
+
+        <section class="festival-calendar" id="calendar" aria-labelledby="calendar-title">
+          <div class="section-heading calendar-section-heading">
+            <div>
+              <p class="eyebrow">03 — Around the world</p>
+              <h2 id="calendar-title">A year of <em>good days.</em></h2>
+            </div>
+            <p class="heading-note">A few festivals and moments worth making room for.</p>
+          </div>
+          <div class="festival-layout">
+            <section class="calendar-card" aria-label="Festival calendar">
+              <div class="calendar-toolbar">
+                <button class="calendar-nav" id="previous-month" type="button" aria-label="Previous month">←</button>
+                <h3 id="calendar-month" aria-live="polite"></h3>
+                <button class="calendar-nav" id="next-month" type="button" aria-label="Next month">→</button>
+              </div>
+              <div class="calendar-weekdays" aria-hidden="true">
+                <span>MON</span><span>TUE</span><span>WED</span><span>THU</span><span>FRI</span><span>SAT</span><span>SUN</span>
+              </div>
+              <div class="calendar-days" id="calendar-days" role="grid" aria-labelledby="calendar-month"></div>
+              <p class="calendar-legend"><span aria-hidden="true"></span> A date to celebrate</p>
+            </section>
+            <section class="timeline-card" aria-label="Festival timeline">
+              <div class="timeline-header">
+                <p class="eyebrow">A few dates to look forward to</p>
+                <span class="timeline-year">2027 / 12 MONTHS</span>
+              </div>
+              <div class="festival-feature" id="festival-feature" aria-live="polite"></div>
+              <ol class="festival-timeline" id="festival-timeline"></ol>
+            </section>
+          </div>
+          <p class="calendar-footnote">The calendar opens on today; the timeline shows selected 2027 observances. Lunar-calendar dates can vary by region and local sighting.</p>
+        </section>
+      </div>
+    </section>
+
+    <section class="about-section section-wrap section-space" id="about" aria-labelledby="about-title">
+      <div class="about-index"><span>04</span><span>OUR STORY</span></div>
+      <div class="about-content">
+        <p class="eyebrow">Same squad. Many stories.</p>
+        <h2 id="about-title">A little place<br>to <em>remember it all.</em></h2>
+        <p class="about-copy">We’re Squad 140 at Kalvium: learners, builders, collaborators, and friends. This yearbook is our shared corner of the internet—a place for faces, side projects, proud moments, and whatever comes next.</p>
+        <button class="button button-dark" type="button" data-open-form>Add your story <span aria-hidden="true">↗</span></button>
+      </div>
+      <div class="about-aside">
+        <span class="aside-star" aria-hidden="true">✳</span>
+        <p>MADE WITH<br><strong>CARE &<br>CURIOSITY.</strong></p>
+        <span class="aside-coordinates">KALVIUM · SQUAD 140</span>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="section-wrap footer-inner">
+      <a class="wordmark footer-wordmark" href="#home">
+        <span class="wordmark-mark">140</span>
+        <span class="wordmark-name">SQUAD<br>YEARBOOK</span>
+      </a>
+      <p>A little archive of us.<br><span>Keep making good things.</span></p>
+      <a class="footer-top" href="#home">Back to the top ↑</a>
+      <span class="footer-number">S140—26</span>
     </div>
-  </div>
+  </footer>
 
-  <!--vfkjghfjkhwxyzcvmnm,ndf,mnmvmbbnv,kjb,mmbngmnjknhtjhkfndkghfjkdghkdfkgjlfgfdjlkjflkvcnmlrgkgglrltjkhlfnvfjkbjgnhjnvcjnbj.c,vjclkvjglkdfjlkgmngfhngfmn,mnv,m,xmcknvnc,mnm,cvnbnmbcn,mbchkljngfdbfbgmfnmvnfmnvf,dnvm,mcvbmcbcbnbvcbxmnvbmn-->
-  <div class="hero">
-    <h1>Kalvium Squad 140</h1>
-    <div class="big-logo">KALVIUM SQUAD-140</div>
-
-    <div class="cards">
-      <div class="card">Built time</div>
-      <div class="card">Team Members</div>
-      <div class="card">Number of good  projects</div>
+  <dialog class="profile-dialog" id="profile-dialog" aria-labelledby="dialog-title">
+    <div class="dialog-header">
+      <div>
+        <p class="eyebrow">YOUR PAGE · SQUAD 140</p>
+        <h2 id="dialog-title">Add your <em>story.</em></h2>
+      </div>
+      <button class="close-button" id="close-dialog" type="button" aria-label="Close form">×</button>
     </div>
-  </div>
+    <p class="dialog-intro">A face, a favorite project, a way to find you. Change these anytime.</p>
+    <form id="profile-form">
+      <div class="form-row">
+        <label class="form-field">Your name <span aria-hidden="true">*</span>
+          <input name="name" type="text" maxlength="60" placeholder="The name your squad knows" required>
+        </label>
+        <label class="form-field">What you’re into
+          <input name="tagline" type="text" maxlength="80" placeholder="e.g. Frontend, film photos, chai">
+        </label>
+      </div>
+      <label class="form-field">A photo of you
+        <span class="photo-input-wrap">
+          <input id="photo-input" name="photo" type="file" accept="image/jpeg,image/png,image/webp">
+          <span id="photo-filename">Choose a photo (JPG, PNG or WebP; up to 8 MB)</span>
+          <img class="photo-preview" id="photo-preview" alt="" hidden>
+        </span>
+        <span class="field-hint">Your image is resized to fit. Please only upload a photo you’re happy to share.</span>
+      </label>
+      <div class="form-divider"><span>A project you’re proud of</span></div>
+      <label class="form-field">Project name <span aria-hidden="true">*</span>
+        <input name="project" type="text" maxlength="80" placeholder="Give it a name" required>
+      </label>
+      <label class="form-field">A few words about it
+        <textarea name="description" rows="3" maxlength="240" placeholder="What does it do? What did you learn?"></textarea>
+      </label>
+      <div class="form-row">
+        <label class="form-field">GitHub profile
+          <input name="github" type="url" maxlength="200" placeholder="https://github.com/you">
+        </label>
+        <label class="form-field">Project link
+          <input name="projectUrl" type="url" maxlength="200" placeholder="https://your-project.com">
+        </label>
+      </div>
+      <p class="form-feedback" id="form-feedback" role="alert" hidden></p>
+      <div class="dialog-actions">
+        <p>Profiles and resized photos are saved to the Squad 140 server.</p>
+        <button class="button button-red" type="submit"><span id="submit-label">Save your page</span> <span aria-hidden="true">↗</span></button>
+      </div>
+    </form>
+  </dialog>
 
-  <!-- BLOBS -->
-  <div class="blob blob1"></div>
-  <div class="blob blob2"></div>
-
-  <!-- SECTION -->
-  <div class="section">Our Mentors</div>
-
-<!--abcdefghijklmnopqrstuv  abcdefghijklmnopqrstuvkhtklywxyzkrrltrlrjhklehrjklbnkkgjbnjgnbjkgrnbjhgfkjghkjhgjkdhjkfhm,gnm,hm,gn.hng,mdfnglfkjklfjdkl  wxyzjfdkgfdhgjdhkmnjnbdfhjfdmgnfdmngj,fnd,gjkjfgkjhjhkfhdgjghdjfgjkfj-->
-  <script src="squad.js"></script>
-
+  <dialog class="member-detail-dialog" id="member-detail-dialog" aria-labelledby="member-detail-name">
+    <div class="member-profile-view">
+      <aside class="member-profile-rail" aria-label="Yearbook profile navigation">
+        <a class="member-profile-mark" href="#home" aria-label="Squad 140 home">140</a>
+        <span class="member-profile-rail-label">YEARBOOK</span>
+        <button class="close-button member-profile-close" id="close-member-detail" type="button" aria-label="Close profile">×</button>
+      </aside>
+      <main class="member-profile-content">
+        <div class="member-profile-topline">
+          <p class="eyebrow">THE PEOPLE / SQUAD 140</p>
+          <span class="member-profile-index">PROFILE · 140</span>
+        </div>
+        <div class="member-profile-heading">
+          <p class="eyebrow">A CLASSMATE, UP CLOSE</p>
+          <h2 id="member-detail-name"></h2>
+          <p class="member-profile-tagline" id="member-detail-tagline"></p>
+        </div>
+        <div class="member-profile-stats">
+          <div class="member-profile-stat">
+            <span>THE PROJECT</span>
+            <strong id="member-detail-project"></strong>
+          </div>
+          <div class="member-profile-stat">
+            <span>INTO</span>
+            <strong id="member-detail-interest"></strong>
+          </div>
+          <div class="member-profile-stat">
+            <span>FROM</span>
+            <strong>Squad 140 · Kalvium</strong>
+          </div>
+        </div>
+        <section class="member-profile-story" aria-labelledby="member-detail-story-title">
+          <p class="eyebrow">A PROJECT I LOVE</p>
+          <h3 id="member-detail-story-title"></h3>
+          <p id="member-detail-description"></p>
+        </section>
+        <div class="member-profile-links" id="member-detail-links"></div>
+        <button class="button button-outline member-profile-edit" id="member-detail-edit" type="button" hidden>Edit this page <span aria-hidden="true">↗</span></button>
+      </main>
+      <figure class="member-profile-portrait" id="member-detail-portrait">
+        <img id="member-detail-photo" alt="" hidden>
+        <div class="member-profile-monogram" id="member-detail-monogram" aria-hidden="true"></div>
+        <figcaption>
+          <span>YEARBOOK PORTRAIT</span>
+          <strong id="member-detail-caption"></strong>
+          <span>SQUAD 140 · KALVIUM</span>
+        </figcaption>
+      </figure>
+    </div>
+  </dialog>
 </body>
+</html>

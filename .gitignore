@@ -1,0 +1,5 @@
+node_modules/
+.env
+data/profile-owners.json
+data/users.json
+*.tmp

@@ -1,0 +1,17 @@
+{
+  "name": "my-squad-140-portfolio",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Squad 140 yearbook website and JSON-backed Node.js server",
+  "engines": {
+    "node": ">=18"
+  },
+  "scripts": {
+    "start": "node server.js",
+    "test": "node --test"
+  },
+  "dependencies": {
+    "arctic": "^3.6.1",
+    "dotenv": "^18.0.10"
+  }
+}
