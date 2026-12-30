@@ -938,6 +938,19 @@ renderFestivalTimeline();
 render();
 
 async function initializePage() {
+  if (window.location.hostname.endsWith(".github.io")) {
+    renderAuth();
+    authSetupNote.textContent = "Sign-in requires the Node.js server. GitHub Pages only hosts static files.";
+    emptyState.querySelector(".eyebrow").textContent = "Server not connected";
+    emptyState.querySelector("h3").textContent = "Yearbook data is unavailable.";
+    emptyState.querySelector("p:not(.eyebrow)").textContent = "Deploy the app to Render to load classmates and enable sign-in.";
+    emptyState.querySelectorAll("[data-open-form]").forEach((button) => {
+      button.hidden = true;
+    });
+    showNotice("GitHub Pages cannot run the yearbook API. Deploy the Node.js app to Render to enable profile data and sign-in.");
+    return;
+  }
+
   try {
     await loadSession();
   } catch (error) {
