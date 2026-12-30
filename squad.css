@@ -1254,6 +1254,15 @@ body[data-theme="dark"] .project-card:nth-child(3n + 2) .project-card-number {
   color: white;
 }
 
+.calendar-day.is-today {
+  border-color: var(--red);
+  font-weight: 700;
+}
+
+.calendar-day.is-today.is-selected {
+  border-color: white;
+}
+
 .calendar-day.is-selected::after {
   background: white;
 }
@@ -1267,11 +1276,19 @@ body[data-theme="dark"] .project-card:nth-child(3n + 2) .project-card-number {
   font-size: 9px;
 }
 
-.calendar-legend span {
+.calendar-legend-festival,
+.calendar-legend-today {
   width: 6px;
   height: 6px;
   border-radius: 50%;
+}
+
+.calendar-legend-festival {
   background: var(--red);
+}
+
+.calendar-legend-today {
+  border: 1px solid var(--red);
 }
 
 .timeline-card {

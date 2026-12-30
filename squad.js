@@ -513,6 +513,8 @@ function formatFestivalDate(date, options) {
 
 function renderCalendar() {
   const monthDate = new Date(calendarYear, calendarMonth, 1);
+  const today = new Date();
+  const todayDate = `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
   calendarMonthLabel.textContent = new Intl.DateTimeFormat("en", {
     month: "long",
     year: "numeric"
@@ -534,12 +536,17 @@ function renderCalendar() {
     const cell = makeElement("button", "calendar-day", String(day));
     cell.type = "button";
     cell.setAttribute("role", "gridcell");
-    cell.setAttribute("aria-label", matchingFestivals.length
+    const dateLabel = matchingFestivals.length
       ? `${formatFestivalDate(date, { weekday: "long", month: "long", day: "numeric" })}: ${matchingFestivals.map((festival) => festival.name).join(", ")}`
-      : formatFestivalDate(date, { weekday: "long", month: "long", day: "numeric" }));
+      : formatFestivalDate(date, { weekday: "long", month: "long", day: "numeric" });
+    cell.setAttribute("aria-label", date === todayDate ? `${dateLabel}, today` : dateLabel);
     if (matchingFestivals.length) {
       cell.classList.add("has-festival");
       cell.title = matchingFestivals.map((festival) => festival.name).join(", ");
+    }
+    if (date === todayDate) {
+      cell.classList.add("is-today");
+      cell.setAttribute("aria-current", "date");
     }
     if (date === selectedCalendarDate) {
       cell.classList.add("is-selected");
