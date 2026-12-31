@@ -1,12 +1,16 @@
+
 {
-  "rewrites": [
+  "version": 2,
+  "builds": [
     {
-      "source": "/api/:path*",
-      "destination": "/api/index?__route=/api/:path*"
-    },
+      "src": "api/index.js",
+      "use": "@vercel/node"
+    }
+  ],
+  "routes": [
     {
-      "source": "/auth/:path*",
-      "destination": "/api/index?__route=/auth/:path*"
+      "src": "/(.*)",
+      "dest": "/api/index.js"
     }
   ]
 }
